@@ -1,0 +1,38 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Rust
+target/
+**/*.rs.bk
+
+# Modelos de IA locales (nunca subir pesos a Git)
+models/*
+!models/manifest.json
+*.gguf
+*.onnx
+*.onnx.json
+*.bin
+*.pt
+*.safetensors
+
+# Secretos y configuracion local
+.env
+.env.*
+!.env.example
+config.local.toml
+
+# Sistema operativo e IDEs
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.log
