@@ -8,3 +8,5 @@ Todos los cambios relevantes de **Kaelix** se documentan en este archivo siguien
 - Estructura inicial de monorepo con Arquitectura Hexagonal + Eventos (`brain/` en Python y `body/` en Rust).
 - Configuración de `.gitignore` híbrido y manifiesto base para modelos locales.
 - Captura de audio a 16 kHz (`SoundDeviceInput`), detección de voz en CPU (`SileroVadAdapter`) y segmentador de frases (`SpeechSegmenter`) con pruebas unitarias.
+- Puerto de reconocimiento de voz (`SttPort`), adaptador local en CPU con `faster-whisper` (`small` + `int8`) y orquestador de escucha (`VoiceListener`) con pruebas unitarias.
+
