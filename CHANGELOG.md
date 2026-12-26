@@ -4,6 +4,11 @@ Todos los cambios relevantes de **Kaelix** se documentan en este archivo siguien
 
 ## [Unreleased]
 
+### Added
+- Pipeline de integración continua en GitHub Actions (`.github/workflows/ci.yml`) para validar `ruff` y `pytest` automáticamente en cada Push y Pull Request.
+- Documentación técnica completa en `README.md` (arquitectura, requisitos, guía de arranque y roadmap).
+
+
 ## [0.1.0] - 2026-12-26
 
 ### Added
