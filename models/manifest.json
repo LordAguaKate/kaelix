@@ -9,7 +9,24 @@
       }
     },
     "stt": {},
-    "llm": {},
-    "tts": {}
+    "llm": {
+      "qwen2_5_3b_instruct_q4_k_m": {
+        "filename": "llm/qwen2.5-3b-instruct-q4_k_m.gguf",
+        "url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf",
+        "sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d"
+      }
+    },
+    "tts": {
+      "es_mx_ald_medium_onnx": {
+        "filename": "tts/es_MX-ald-medium.onnx",
+        "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX/ald/medium/es_MX-ald-medium.onnx",
+        "sha256": "6ca4b9bc22b3fa19792c212822186fa0f34cb73c1bdced6be83e4038aa946e10"
+      },
+      "es_mx_ald_medium_json": {
+        "filename": "tts/es_MX-ald-medium.onnx.json",
+        "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_MX/ald/medium/es_MX-ald-medium.onnx.json",
+        "sha256": "94bd0137c7736b2b13ec5c04943e4a0a121b2793ad4bf20c64d625365839edc9"
+      }
+    }
   }
 }
