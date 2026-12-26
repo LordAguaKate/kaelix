@@ -17,6 +17,7 @@ class SoundDeviceInput:
         self._queue: Queue[AudioFrame] = Queue(maxsize=max_queue_frames)
         self._stream: sd.InputStream | None = None
         self._running = False
+        self._muted = False
 
     def _callback(
         self,
@@ -26,6 +27,9 @@ class SoundDeviceInput:
         status: sd.CallbackFlags,
     ) -> None:
         _ = (frames, status)
+        if self._muted:
+            return
+
         frame = AudioFrame(
             samples=indata[:, 0].copy(),
             timestamp_ms=float(time_info.inputBufferAdcTime) * 1000.0,
@@ -61,3 +65,11 @@ class SoundDeviceInput:
         if self._stream is not None:
             self._stream.close()
             self._stream = None
+
+    def set_muted(self, muted: bool) -> None:
+        self._muted = muted
+        while not self._queue.empty():
+            try:
+                self._queue.get_nowait()
+            except Empty:
+                break
