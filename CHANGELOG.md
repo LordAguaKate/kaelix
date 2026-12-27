@@ -7,6 +7,8 @@ Todos los cambios relevantes de **Kaelix** se documentan en este archivo siguien
 ### Added
 - Pipeline de integración continua en GitHub Actions (`.github/workflows/ci.yml`) para validar `ruff` y `pytest` automáticamente en cada Push y Pull Request.
 - Documentación técnica completa en `README.md` (arquitectura, requisitos, guía de arranque y roadmap).
+- Decisión de arquitectura para transporte y protocolo IPC (`docs/adr/0001-ipc-transport-and-protocol.md`) y contrato JSON Schema (`contracts/ipc_v1.schema.json`).
+- Modelos Pydantic NDJSON (`CommandRequest`, `CommandResponse`) y puerto IPC (`BodyClientPort`) en `brain/src/kaelix_brain/ipc/` con pruebas de sincronización de contrato.
 
 
 ## [0.1.0] - 2026-12-26

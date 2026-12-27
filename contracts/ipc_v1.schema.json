@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kaelix.local/contracts/ipc_v1.schema.json",
+  "title": "Kaelix IPC Protocol v1.0",
+  "description": "Contrato NDJSON entre kaelix-brain (Python) y kaelix-body (Rust).",
+  "$defs": {
+    "ActionName": {
+      "type": "string",
+      "enum": [
+        "ping",
+        "system_info",
+        "media_control",
+        "open_app"
+      ]
+    },
+    "CommandStatus": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "error",
+        "denied"
+      ]
+    },
+    "CommandRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol_version",
+        "request_id",
+        "action",
+        "params"
+      ],
+      "properties": {
+        "protocol_version": {
+          "const": "1.0"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action": {
+          "$ref": "#/$defs/ActionName"
+        },
+        "params": {
+          "type": "object"
+        }
+      }
+    },
+    "CommandResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocol_version",
+        "request_id",
+        "status",
+        "message",
+        "latency_ms"
+      ],
+      "properties": {
+        "protocol_version": {
+          "const": "1.0"
+        },
+        "request_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "$ref": "#/$defs/CommandStatus"
+        },
+        "message": {
+          "type": "string"
+        },
+        "data": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "latency_ms": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
