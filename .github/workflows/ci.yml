@@ -43,3 +43,34 @@ jobs:
 
       - name: Run pytest
         run: uv run pytest -v
+
+
+  body:
+    name: Body (Rust fmt, clippy & tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: body
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: body
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Run Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Run tests
+        run: cargo test --verbose

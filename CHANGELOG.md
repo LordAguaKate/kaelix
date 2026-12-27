@@ -9,6 +9,8 @@ Todos los cambios relevantes de **Kaelix** se documentan en este archivo siguien
 - Documentación técnica completa en `README.md` (arquitectura, requisitos, guía de arranque y roadmap).
 - Decisión de arquitectura para transporte y protocolo IPC (`docs/adr/0001-ipc-transport-and-protocol.md`) y contrato JSON Schema (`contracts/ipc_v1.schema.json`).
 - Modelos Pydantic NDJSON (`CommandRequest`, `CommandResponse`) y puerto IPC (`BodyClientPort`) en `brain/src/kaelix_brain/ipc/` con pruebas de sincronización de contrato.
+- Demonio de ejecución segura en Rust (`body/`) con arquitectura hexagonal, servidor IPC NDJSON sobre Unix Domain Socket (`0600`), lista blanca de acciones (`ping`, `system_info`, `media_control`, `open_app`) y pruebas de integración.
+- Job de CI para Rust (`cargo fmt`, `cargo clippy` y `cargo test`) en `.github/workflows/ci.yml`.
 
 
 ## [0.1.0] - 2026-12-26
