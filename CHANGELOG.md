@@ -4,6 +4,8 @@ Todos los cambios relevantes de **Kaelix** se documentan en este archivo siguien
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-28
+
 ### Added
 - Pipeline de integración continua en GitHub Actions (`.github/workflows/ci.yml`) para validar `ruff` y `pytest` automáticamente en cada Push y Pull Request.
 - Documentación técnica completa en `README.md` (arquitectura, requisitos, guía de arranque y roadmap).
@@ -13,7 +15,6 @@ Todos los cambios relevantes de **Kaelix** se documentan en este archivo siguien
 - Job de CI para Rust (`cargo fmt`, `cargo clippy` y `cargo test`) en `.github/workflows/ci.yml`.
 - Cliente IPC sobre Unix Domain Socket (`UnixSocketBodyClient`), enrutador de acciones en streaming (`ActionRouter`) e integración de *tool calling* en `kaelix_brain` con pruebas unitarias y de socket real.
 
-
 ## [0.1.0] - 2026-12-26
 
 ### Added
@@ -22,5 +23,6 @@ Todos los cambios relevantes de **Kaelix** se documentan en este archivo siguien
 - Puerto LLM en streaming (`LlmPort`), adaptador compatible con `llama-server` (`OpenAICompatibleLlmAdapter`) y gestor conversacional con historial corto (`VoiceAssistant`) con pruebas unitarias.
 - Puerto de síntesis y reproducción de voz (`TtsPort`, `AudioOutputPort`), adaptador local en CPU con `piper-tts` (`PiperTtsAdapter`), divisor de frases en streaming (`iter_sentences`), orquestador (`VoiceSpeaker`) y punto de entrada ejecutable (`python -m kaelix_brain`).
 
-[Unreleased]: https://github.com/LordAguaKate/kaelix/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/LordAguaKate/kaelix/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/LordAguaKate/kaelix/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/LordAguaKate/kaelix/releases/tag/v0.1.0
