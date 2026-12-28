@@ -11,6 +11,7 @@ Todos los cambios relevantes de **Kaelix** se documentan en este archivo siguien
 - Modelos Pydantic NDJSON (`CommandRequest`, `CommandResponse`) y puerto IPC (`BodyClientPort`) en `brain/src/kaelix_brain/ipc/` con pruebas de sincronización de contrato.
 - Demonio de ejecución segura en Rust (`body/`) con arquitectura hexagonal, servidor IPC NDJSON sobre Unix Domain Socket (`0600`), lista blanca de acciones (`ping`, `system_info`, `media_control`, `open_app`) y pruebas de integración.
 - Job de CI para Rust (`cargo fmt`, `cargo clippy` y `cargo test`) en `.github/workflows/ci.yml`.
+- Cliente IPC sobre Unix Domain Socket (`UnixSocketBodyClient`), enrutador de acciones en streaming (`ActionRouter`) e integración de *tool calling* en `kaelix_brain` con pruebas unitarias y de socket real.
 
 
 ## [0.1.0] - 2026-12-26

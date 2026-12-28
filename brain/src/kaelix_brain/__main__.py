@@ -8,15 +8,23 @@ from kaelix_brain.adapters.piper_tts import PiperTtsAdapter
 from kaelix_brain.adapters.silero_vad import SileroVadAdapter
 from kaelix_brain.adapters.sounddevice_input import SoundDeviceInput
 from kaelix_brain.adapters.sounddevice_output import SoundDeviceOutput
+from kaelix_brain.domain.llm import LlmConfig
+from kaelix_brain.ipc.protocol import CommandRequest, CommandResponse
+from kaelix_brain.ipc.unix_client import UnixSocketBodyClient
+from kaelix_brain.pipeline.action_router import TOOLS_SYSTEM_PROMPT, ActionRouter
 from kaelix_brain.pipeline.assistant import VoiceAssistant
 from kaelix_brain.pipeline.listener import VoiceListener
 from kaelix_brain.pipeline.segmenter import SpeechSegmenter
 from kaelix_brain.pipeline.speaker import VoiceSpeaker
 
 
+def _log_action(req: CommandRequest, res: CommandResponse) -> None:
+    print(f"[IPC {res.latency_ms:.2f} ms | {res.status} | {req.action}] ", end="")
+
+
 def main() -> None:
     models_dir = Path(__file__).resolve().parents[3] / "models"
-    print("Cargando Kaelix (VAD + STT + LLM + TTS)...")
+    print("Cargando Kaelix (VAD + STT + LLM + TTS + IPC)...")
 
     mic = SoundDeviceInput()
     speaker_out = SoundDeviceOutput()
@@ -24,9 +32,26 @@ def main() -> None:
     stt = FasterWhisperAdapter(models_dir / "stt")
     llm = OpenAICompatibleLlmAdapter()
     tts = PiperTtsAdapter(models_dir / "tts" / "es_MX-ald-medium.onnx")
+    body_client = UnixSocketBodyClient()
+
+    try:
+        ping = body_client.send(CommandRequest(action="ping"))
+        print(
+            f"[IPC] Conectado a kaelix-body ({ping.latency_ms:.2f} ms) "
+            f"en {body_client.socket_path}"
+        )
+    except OSError:
+        print(
+            f"[IPC] kaelix-body no detectado en {body_client.socket_path} "
+            "(las acciones del sistema quedarán en espera)."
+        )
 
     listener = VoiceListener(SpeechSegmenter(mic, vad), stt)
-    assistant = VoiceAssistant(llm)
+    assistant = VoiceAssistant(
+    llm,
+    config=LlmConfig(system_prompt=TOOLS_SYSTEM_PROMPT),
+    )
+    router = ActionRouter(body_client)
     speaker = VoiceSpeaker(tts, speaker_out)
 
     print("Kaelix listo. Háblale en español (Ctrl+C para salir)...")
@@ -36,8 +61,12 @@ def main() -> None:
             mic.set_muted(True)
             try:
                 print("Kaelix: ", end="", flush=True)
-                speaker.speak_stream(
+                stream = router.process_stream(
                     assistant.ask_stream(res.text),
+                    on_action=_log_action,
+                )
+                speaker.speak_stream(
+                    stream,
                     on_sentence=lambda sentence, ms: print(
                         f"{sentence} [{ms:.0f} ms TTS] ",
                         end="",
@@ -57,6 +86,7 @@ def main() -> None:
         speaker.stop()
         mic.close()
         llm.close()
+        body_client.close()
         print("\nKaelix detenido.")
 
 
