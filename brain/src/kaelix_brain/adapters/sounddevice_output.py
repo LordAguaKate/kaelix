@@ -1,5 +1,7 @@
+import importlib
+from typing import Any
+
 import numpy as np
-import sounddevice as sd
 
 from kaelix_brain.domain.tts import SynthesizedAudio
 
@@ -12,18 +14,24 @@ class SoundDeviceOutput:
         device: int | str | None = None,
         pre_roll_ms: float = 120.0,
         post_roll_ms: float = 40.0,
+        backend: Any | None = None,
     ) -> None:
         if pre_roll_ms < 0 or post_roll_ms < 0:
             raise ValueError("pre_roll_ms y post_roll_ms deben ser >= 0.")
         self._device = device
         self._pre_roll_ms = pre_roll_ms
         self._post_roll_ms = post_roll_ms
+        self._backend = backend
+
+    def _get_backend(self) -> Any:
+        if self._backend is None:
+            self._backend = importlib.import_module("sounddevice")
+        return self._backend
 
     def _prepare_samples(self, audio: SynthesizedAudio) -> np.ndarray:
         samples = audio.samples
         pre_frames = round(audio.sample_rate * (self._pre_roll_ms / 1000.0))
         post_frames = round(audio.sample_rate * (self._post_roll_ms / 1000.0))
-
 
         if pre_frames == 0 and post_frames == 0:
             return samples
@@ -43,7 +51,7 @@ class SoundDeviceOutput:
         if audio.samples.size == 0:
             return
         samples = self._prepare_samples(audio)
-        sd.play(
+        self._get_backend().play(
             samples,
             samplerate=audio.sample_rate,
             device=self._device,
@@ -51,4 +59,5 @@ class SoundDeviceOutput:
         )
 
     def stop(self) -> None:
-        sd.stop()
+        if self._backend is not None:
+            self._backend.stop()
