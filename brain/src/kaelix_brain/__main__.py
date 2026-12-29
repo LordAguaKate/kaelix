@@ -19,7 +19,11 @@ from kaelix_brain.pipeline.speaker import VoiceSpeaker
 
 
 def _log_action(req: CommandRequest, res: CommandResponse) -> None:
-    print(f"[IPC {res.latency_ms:.2f} ms | {res.status} | {req.action}] ", end="")
+    detail = f" — {res.message}" if res.status != "ok" else ""
+    print(f"[IPC {res.latency_ms:.2f} ms | {res.status} | {req.action}{detail}] ", end="")
+
+def _log_parse_error(raw_json: str) -> None:
+    print(f"[IPC parse_error] {raw_json!r} ", end="")
 
 
 def main() -> None:
@@ -64,6 +68,7 @@ def main() -> None:
                 stream = router.process_stream(
                     assistant.ask_stream(res.text),
                     on_action=_log_action,
+                    on_parse_error=_log_parse_error,
                 )
                 speaker.speak_stream(
                     stream,

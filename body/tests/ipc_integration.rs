@@ -97,3 +97,36 @@ fn rust_enums_match_ipc_v1_schema() {
 
     assert_eq!(schema_actions, rust_actions);
 }
+
+#[test]
+fn media_control_supports_custom_step_and_set_volume_bounds() {
+    let dispatcher = CommandDispatcher::new(FakeExecutor);
+
+    let default_up = dispatcher.handle_line(
+        r#"{"protocol_version":"1.0","request_id":"m1","action":"media_control","params":{"command":"volume_up"}}"#,
+    );
+    assert_eq!(default_up.status, CommandStatus::Ok);
+    assert_eq!(default_up.message, "Media OK: VolumeUp(5)");
+
+    let custom_up = dispatcher.handle_line(
+        r#"{"protocol_version":"1.0","request_id":"m2","action":"media_control","params":{"command":"volume_up","step":15}}"#,
+    );
+    assert_eq!(custom_up.status, CommandStatus::Ok);
+    assert_eq!(custom_up.message, "Media OK: VolumeUp(15)");
+
+    let exact_level = dispatcher.handle_line(
+        r#"{"protocol_version":"1.0","request_id":"m3","action":"media_control","params":{"command":"set_volume","level":50}}"#,
+    );
+    assert_eq!(exact_level.status, CommandStatus::Ok);
+    assert_eq!(exact_level.message, "Media OK: SetVolume(50)");
+
+    let out_of_range = dispatcher.handle_line(
+        r#"{"protocol_version":"1.0","request_id":"m4","action":"media_control","params":{"command":"set_volume","level":150}}"#,
+    );
+    assert_eq!(out_of_range.status, CommandStatus::Denied);
+
+    let zero_step = dispatcher.handle_line(
+        r#"{"protocol_version":"1.0","request_id":"m5","action":"media_control","params":{"command":"volume_down","step":0}}"#,
+    );
+    assert_eq!(zero_step.status, CommandStatus::Denied);
+}

@@ -4,6 +4,15 @@ Todos los cambios relevantes de **Kaelix** se documentan en este archivo siguien
 
 ## [Unreleased]
 
+### Added
+- Soporte de paso configurable (`step` de `1` a `50`) en `volume_up`/`volume_down` y nuevo comando `set_volume` (`0` a `100`) con tope seguro (`-l 1.0`) en `kaelix-body`, `contracts/ipc_v1.schema.json` y el prompt de `ActionRouter`.
+
+### Fixed
+- Traducción de respuestas `denied` y `error` de IPC a mensajes naturales en español para TTS en `ActionRouter`, conservando el diagnóstico técnico en consola.
+- Extracción tolerante del primer objeto JSON (`raw_decode`) y registro de `parse_error` en consola en `ActionRouter` ante texto sobrante generado por el LLM.
+- Relleno de silencio inicial (*pre-roll* de `120 ms`) y final (*post-roll* de `40 ms`) en `SoundDeviceOutput` para evitar recortes de audio al iniciar la reproducción en PipeWire/PortAudio.
+
+
 ## [0.2.0] - 2026-12-28
 
 ### Added

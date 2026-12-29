@@ -1,10 +1,21 @@
-from kaelix_brain.ipc.protocol import CommandRequest, CommandResponse
-from kaelix_brain.pipeline.action_router import ActionRouter
+from kaelix_brain.ipc.protocol import CommandRequest, CommandResponse, CommandStatus
+from kaelix_brain.pipeline.action_router import (
+    DENIED_VOICE_MESSAGE,
+    ERROR_VOICE_MESSAGE,
+    ActionRouter,
+)
 
 
 class FakeBodyClient:
-    def __init__(self, fail: bool = False) -> None:
+    def __init__(
+        self,
+        fail: bool = False,
+        status: CommandStatus = "ok",
+        message: str | None = None,
+    ) -> None:
         self.fail = fail
+        self.status = status
+        self.message = message
         self.requests: list[CommandRequest] = []
 
     def send(self, request: CommandRequest) -> CommandResponse:
@@ -13,8 +24,8 @@ class FakeBodyClient:
             raise OSError("socket offline")
         return CommandResponse(
             request_id=request.request_id,
-            status="ok",
-            message=f"Acción {request.action} ejecutada.",
+            status=self.status,
+            message=self.message or f"Acción {request.action} ejecutada.",
             latency_ms=0.12,
         )
 
@@ -60,8 +71,34 @@ def test_blocks_hallucinated_action_before_ipc() -> None:
         router.process_stream(['{"action": "run_shell", "params": {"cmd": "id"}}'])
     )
 
-    assert output == ["Esa acción no está permitida por seguridad."]
+    assert output == [DENIED_VOICE_MESSAGE]
     assert client.requests == []
+
+
+def test_humanizes_denied_and_error_responses_while_logging_technical_detail() -> None:
+    denied_client = FakeBodyClient(
+        status="denied",
+        message="Parámetro 'command' inválido.",
+    )
+    logged_messages: list[str] = []
+    router = ActionRouter(denied_client)
+
+    denied_out = list(
+        router.process_stream(
+            ['{"action": "media_control", "params": {"command": "close"}}'],
+            on_action=lambda _req, res: logged_messages.append(res.message),
+        )
+    )
+    assert denied_out == [DENIED_VOICE_MESSAGE]
+    assert logged_messages == ["Parámetro 'command' inválido."]
+
+    error_client = FakeBodyClient(status="error", message="wpctl exit code 1")
+    error_out = list(
+        ActionRouter(error_client).process_stream(
+            ['{"action": "media_control", "params": {"command": "mute"}}']
+        )
+    )
+    assert error_out == [ERROR_VOICE_MESSAGE]
 
 
 def test_handles_offline_daemon_gracefully() -> None:
@@ -71,3 +108,36 @@ def test_handles_offline_daemon_gracefully() -> None:
     output = list(router.process_stream(['{"action": "ping", "params": {}}']))
 
     assert output == ["El demonio del sistema no está activo en este momento."]
+
+def test_extracts_json_ignoring_trailing_llm_text() -> None:
+    client = FakeBodyClient()
+    router = ActionRouter(client)
+
+    tokens = [
+        '{"action": "media_control", ',
+        '"params": {"command": "volume_down", "step": 25}}',
+        ".\nListo.",
+    ]
+    output = list(router.process_stream(tokens))
+
+    assert output == ["Acción media_control ejecutada."]
+    assert len(client.requests) == 1
+    assert client.requests[0].action == "media_control"
+    assert client.requests[0].params == {"command": "volume_down", "step": 25}
+
+
+def test_reports_invalid_json_via_callback() -> None:
+    client = FakeBodyClient()
+    router = ActionRouter(client)
+    broken_payloads: list[str] = []
+
+    output = list(
+        router.process_stream(
+            ['{"action": "media_control", "params":'],
+            on_parse_error=broken_payloads.append,
+        )
+    )
+
+    assert output == ["No pude interpretar la acción solicitada."]
+    assert broken_payloads == ['{"action": "media_control", "params":']
+    assert client.requests == []

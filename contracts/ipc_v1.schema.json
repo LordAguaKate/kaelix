@@ -21,6 +21,18 @@
         "denied"
       ]
     },
+    "MediaCommand": {
+      "type": "string",
+      "enum": [
+        "play_pause",
+        "next",
+        "previous",
+        "volume_up",
+        "volume_down",
+        "set_volume",
+        "mute"
+      ]
+    },
     "CommandRequest": {
       "type": "object",
       "additionalProperties": false,

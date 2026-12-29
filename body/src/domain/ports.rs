@@ -5,22 +5,46 @@ pub enum MediaCommand {
     PlayPause,
     Next,
     Previous,
-    VolumeUp,
-    VolumeDown,
+    VolumeUp(u8),
+    VolumeDown(u8),
+    SetVolume(u8),
     Mute,
 }
 
 impl MediaCommand {
-    pub fn parse(raw: &str) -> Option<Self> {
+    pub fn from_params(params: &Map<String, Value>) -> Result<Self, String> {
+        let raw = params
+            .get("command")
+            .and_then(Value::as_str)
+            .ok_or_else(|| "Falta el parámetro 'command'.".to_string())?;
+
         match raw.trim().to_ascii_lowercase().as_str() {
-            "play_pause" => Some(Self::PlayPause),
-            "next" => Some(Self::Next),
-            "previous" => Some(Self::Previous),
-            "volume_up" => Some(Self::VolumeUp),
-            "volume_down" => Some(Self::VolumeDown),
-            "mute" => Some(Self::Mute),
-            _ => None,
+            "play_pause" => Ok(Self::PlayPause),
+            "next" => Ok(Self::Next),
+            "previous" => Ok(Self::Previous),
+            "mute" => Ok(Self::Mute),
+            "volume_up" => Ok(Self::VolumeUp(parse_step(params)?)),
+            "volume_down" => Ok(Self::VolumeDown(parse_step(params)?)),
+            "set_volume" => Ok(Self::SetVolume(parse_level(params)?)),
+            _ => Err("Parámetro 'command' inválido o fuera de la lista blanca.".to_string()),
         }
+    }
+}
+
+fn parse_step(params: &Map<String, Value>) -> Result<u8, String> {
+    match params.get("step") {
+        None | Some(Value::Null) => Ok(5),
+        Some(val) => match val.as_u64() {
+            Some(n) if (1..=50).contains(&n) => Ok(n as u8),
+            _ => Err("El parámetro 'step' debe ser un entero entre 1 y 50.".to_string()),
+        },
+    }
+}
+
+fn parse_level(params: &Map<String, Value>) -> Result<u8, String> {
+    match params.get("level").and_then(Value::as_u64) {
+        Some(n) if n <= 100 => Ok(n as u8),
+        _ => Err("El parámetro 'level' debe ser un entero entre 0 y 100.".to_string()),
     }
 }
 
