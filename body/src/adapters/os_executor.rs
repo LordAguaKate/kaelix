@@ -38,31 +38,64 @@ impl SystemExecutor for OsSystemExecutor {
     fn media_control(&self, command: MediaCommand) -> Result<ActionOutput, String> {
         #[cfg(target_os = "linux")]
         {
-            let (program, args, label): (&str, &[&str], &str) = match command {
-                MediaCommand::PlayPause => {
-                    ("playerctl", &["play-pause"], "Reproducción alternada.")
-                }
-                MediaCommand::Next => ("playerctl", &["next"], "Siguiente pista."),
-                MediaCommand::Previous => ("playerctl", &["previous"], "Pista anterior."),
-                MediaCommand::VolumeUp => (
-                    "wpctl",
-                    &["set-volume", "@DEFAULT_AUDIO_SINK@", "5%+"],
-                    "Volumen subido un 5%.",
+            let (program, args, label): (&str, Vec<String>, String) = match command {
+                MediaCommand::PlayPause => (
+                    "playerctl",
+                    vec!["play-pause".to_string()],
+                    "Reproducción alternada.".to_string(),
                 ),
-                MediaCommand::VolumeDown => (
+                MediaCommand::Next => (
+                    "playerctl",
+                    vec!["next".to_string()],
+                    "Siguiente pista.".to_string(),
+                ),
+                MediaCommand::Previous => (
+                    "playerctl",
+                    vec!["previous".to_string()],
+                    "Pista anterior.".to_string(),
+                ),
+                MediaCommand::VolumeUp(step) => (
                     "wpctl",
-                    &["set-volume", "@DEFAULT_AUDIO_SINK@", "5%-"],
-                    "Volumen bajado un 5%.",
+                    vec![
+                        "set-volume".to_string(),
+                        "-l".to_string(),
+                        "1.0".to_string(),
+                        "@DEFAULT_AUDIO_SINK@".to_string(),
+                        format!("{step}%+"),
+                    ],
+                    format!("Volumen subido un {step} por ciento."),
+                ),
+                MediaCommand::VolumeDown(step) => (
+                    "wpctl",
+                    vec![
+                        "set-volume".to_string(),
+                        "@DEFAULT_AUDIO_SINK@".to_string(),
+                        format!("{step}%-"),
+                    ],
+                    format!("Volumen bajado un {step} por ciento."),
+                ),
+                MediaCommand::SetVolume(level) => (
+                    "wpctl",
+                    vec![
+                        "set-volume".to_string(),
+                        "@DEFAULT_AUDIO_SINK@".to_string(),
+                        format!("{level}%"),
+                    ],
+                    format!("Volumen ajustado al {level} por ciento."),
                 ),
                 MediaCommand::Mute => (
                     "wpctl",
-                    &["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"],
-                    "Silencio alternado.",
+                    vec![
+                        "set-mute".to_string(),
+                        "@DEFAULT_AUDIO_SINK@".to_string(),
+                        "toggle".to_string(),
+                    ],
+                    "Silencio alternado.".to_string(),
                 ),
             };
 
             let status = Command::new(program)
-                .args(args)
+                .args(&args)
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
@@ -77,7 +110,7 @@ impl SystemExecutor for OsSystemExecutor {
             }
 
             Ok(ActionOutput {
-                message: label.to_string(),
+                message: label,
                 data: None,
             })
         }

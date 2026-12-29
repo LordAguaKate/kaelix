@@ -47,17 +47,12 @@ impl<E: SystemExecutor> CommandDispatcher<E> {
             ActionName::SystemInfo => {
                 map_result(&req.request_id, self.executor.system_info(), start)
             }
-            ActionName::MediaControl => {
-                let raw_cmd = req.params.get("command").and_then(Value::as_str);
-                let Some(command) = raw_cmd.and_then(MediaCommand::parse) else {
-                    return CommandResponse::denied(
-                        &req.request_id,
-                        "Parámetro 'command' inválido o fuera de la lista blanca.",
-                        elapsed_ms(start),
-                    );
-                };
-                map_result(&req.request_id, self.executor.media_control(command), start)
-            }
+            ActionName::MediaControl => match MediaCommand::from_params(&req.params) {
+                Ok(command) => {
+                    map_result(&req.request_id, self.executor.media_control(command), start)
+                }
+                Err(reason) => CommandResponse::denied(&req.request_id, reason, elapsed_ms(start)),
+            },
             ActionName::OpenApp => {
                 let raw_app = req.params.get("app").and_then(Value::as_str);
                 let Some(app) = raw_app.and_then(AllowedApp::parse) else {

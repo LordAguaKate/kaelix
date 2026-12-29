@@ -9,6 +9,9 @@ from kaelix_brain.ipc.protocol import (
     CommandResponse,
 )
 
+DENIED_VOICE_MESSAGE = "Todavía no tengo permiso para realizar esa acción."
+ERROR_VOICE_MESSAGE = "Hubo un problema al ejecutar esa acción en el sistema."
+
 TOOLS_SYSTEM_PROMPT = (
     "Eres Kaelix, un asistente de voz local en español. "
     "Responde de forma natural, breve (1 a 2 frases) y sin formato Markdown.\n"
@@ -17,12 +20,21 @@ TOOLS_SYSTEM_PROMPT = (
     "ÚNICAMENTE con un objeto JSON en una sola línea (sin texto extra ni backticks):\n"
     '- Comprobar demonio: {"action": "ping", "params": {}}\n'
     '- Info del sistema (SO, CPU): {"action": "system_info", "params": {}}\n'
-    "- Control multimedia (command: play_pause, next, previous, volume_up, "
-    'volume_down, mute): {"action": "media_control", "params": {"command": "mute"}}\n'
+    "- Control multimedia (command: play_pause, next, previous, mute): "
+    '{"action": "media_control", "params": {"command": "mute"}}\n'
+    "- Subir volumen (step opcional de 1 a 50): "
+    '{"action": "media_control", "params": {"command": "volume_up", "step": 10}}\n'
+    "- Bajar volumen (step opcional de 1 a 50): "
+    '{"action": "media_control", "params": {"command": "volume_down", "step": 10}}\n'
+    "- Fijar volumen exacto (level de 0 a 100): "
+    '{"action": "media_control", "params": {"command": "set_volume", "level": 50}}\n'
     "- Abrir app (app: terminal, browser, files, editor): "
     '{"action": "open_app", "params": {"app": "terminal"}}\n'
-    "Para cualquier otra pregunta o conversación normal, responde en español "
-    "en texto plano y nunca empieces tu respuesta con '{'."
+    "Si el usuario pide una acción que NO está en esta lista (por ejemplo cerrar "
+    "aplicaciones o apagar el equipo), responde en texto plano explicando que aún "
+    "no puedes hacerlo; nunca inventes comandos JSON.\n"
+    "Para cualquier otra conversación normal, responde en español en texto plano "
+    "y nunca empieces tu respuesta con '{'."
 )
 
 
@@ -36,6 +48,7 @@ class ActionRouter:
         self,
         tokens: Iterable[str],
         on_action: Callable[[CommandRequest, CommandResponse], None] | None = None,
+        on_parse_error: Callable[[str], None] | None = None,
     ) -> Iterator[str]:
         iterator = iter(tokens)
         pending: list[str] = []
@@ -53,7 +66,7 @@ class ActionRouter:
                 return
 
             raw_json = "".join([*pending, token, *iterator]).strip()
-            yield self._execute_json(raw_json, on_action)
+            yield self._execute_json(raw_json, on_action, on_parse_error)
             return
 
         yield from pending
@@ -62,20 +75,25 @@ class ActionRouter:
         self,
         raw_json: str,
         on_action: Callable[[CommandRequest, CommandResponse], None] | None,
+        on_parse_error: Callable[[str], None] | None,
     ) -> str:
         assert self._body_client is not None
         try:
-            payload = json.loads(raw_json)
+            payload, _ = json.JSONDecoder().raw_decode(raw_json)
             if not isinstance(payload, dict) or "action" not in payload:
+                if on_parse_error is not None:
+                    on_parse_error(raw_json)
                 return "No pude interpretar la acción solicitada."
             request = CommandRequest(
                 action=payload["action"],
                 params=payload.get("params") or {},
             )
         except json.JSONDecodeError:
+            if on_parse_error is not None:
+                on_parse_error(raw_json)
             return "No pude interpretar la acción solicitada."
         except ValidationError:
-            return "Esa acción no está permitida por seguridad."
+            return DENIED_VOICE_MESSAGE
 
         try:
             response = self._body_client.send(request)
@@ -84,4 +102,9 @@ class ActionRouter:
 
         if on_action is not None:
             on_action(request, response)
+
+        if response.status == "denied":
+            return DENIED_VOICE_MESSAGE
+        if response.status == "error":
+            return ERROR_VOICE_MESSAGE
         return response.message
