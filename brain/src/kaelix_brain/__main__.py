@@ -4,10 +4,10 @@ import httpx
 
 from kaelix_brain.adapters.faster_whisper_stt import FasterWhisperAdapter
 from kaelix_brain.adapters.openai_compat_llm import OpenAICompatibleLlmAdapter
-from kaelix_brain.adapters.piper_tts import PiperTtsAdapter
 from kaelix_brain.adapters.silero_vad import SileroVadAdapter
 from kaelix_brain.adapters.sounddevice_input import SoundDeviceInput
 from kaelix_brain.adapters.sounddevice_output import SoundDeviceOutput
+from kaelix_brain.adapters.tts_factory import build_tts_adapter
 from kaelix_brain.domain.llm import LlmConfig
 from kaelix_brain.ipc.protocol import CommandRequest, CommandResponse
 from kaelix_brain.ipc.unix_client import UnixSocketBodyClient
@@ -35,7 +35,8 @@ def main() -> None:
     vad = SileroVadAdapter(models_dir / "vad" / "silero_vad.onnx")
     stt = FasterWhisperAdapter(models_dir / "stt")
     llm = OpenAICompatibleLlmAdapter()
-    tts = PiperTtsAdapter(models_dir / "tts" / "es_MX-ald-medium.onnx")
+    tts, tts_label = build_tts_adapter(models_dir)
+    print(f"[TTS] Motor activo: {tts_label}")
     body_client = UnixSocketBodyClient()
 
     try:
