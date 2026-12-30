@@ -6,6 +6,9 @@ Todos los cambios relevantes de **Kaelix** se documentan en este archivo siguien
 
 ### Added
 - Soporte de paso configurable (`step` de `1` a `50`) en `volume_up`/`volume_down` y nuevo comando `set_volume` (`0` a `100`) con tope seguro (`-l 1.0`) en `kaelix-body`, `contracts/ipc_v1.schema.json` y el prompt de `ActionRouter`.
+- Adaptador TTS neuronal `KokoroTtsAdapter` (24 kHz en CPU con voz por defecto `ef_dora`), fábrica `build_tts_adapter` con selección por variables de entorno (`KAELIX_TTS_ENGINE`, `KAELIX_TTS_VOICE`) y respaldo automático a Piper.
+- Entradas de Kokoro v1.0 (`kokoro-v1.0.onnx` y `voices-v1.0.bin`) con validación `SHA-256` en `models/manifest.json` y pruebas unitarias sin dependencias de audio.
+
 
 ### Fixed
 - Traducción de respuestas `denied` y `error` de IPC a mensajes naturales en español para TTS en `ActionRouter`, conservando el diagnóstico técnico en consola.
