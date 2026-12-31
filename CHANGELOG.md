@@ -10,6 +10,7 @@ Todos los cambios relevantes de **Kaelix** se documentan en este archivo siguien
 - Entradas de Kokoro v1.0 (`kokoro-v1.0.onnx` y `voices-v1.0.bin`) con validación `SHA-256` en `models/manifest.json` y pruebas unitarias sin dependencias de audio.
 - Configuración externa en `config.toml` (con plantilla versionada `config.example.toml`, validación Pydantic vía `tomllib` y prioridad para variables de entorno `KAELIX_*`).
 - Compuerta de palabra de activación `WakeWordGate` con tolerancia a tildes/puntuación, alias fonéticos configurables y ventana de conversación continua (`15 s` por defecto).
+- Carga compartida de `config.toml` en `kaelix-body` (secciones `[ipc]` y `[body.apps]` en `config.example.toml`, prioridad para `KAELIX_CONFIG`/`KAELIX_IPC_SOCKET` y sobreescritura configurable de binarios en `OsSystemExecutor`).
 
 
 ### Fixed
