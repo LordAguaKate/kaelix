@@ -107,7 +107,9 @@ def main() -> None:
             try:
                 print("Kaelix: ", end="", flush=True)
                 stream: Iterator[str]
-                if decision.needs_ack_only:
+                if decision.entered_sleep:
+                    stream = iter([wake_gate.sleep_ack_message])
+                elif decision.needs_ack_only:
                     stream = iter([wake_gate.ack_message])
                 else:
                     stream = router.process_stream(
@@ -124,7 +126,9 @@ def main() -> None:
                     ),
                 )
                 print()
-                wake_gate.touch()
+                if not decision.entered_sleep:
+                    wake_gate.touch()
+
             except httpx.ConnectError:
                 print(
                     f"\n[Error] No se pudo conectar con llama-server "

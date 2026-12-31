@@ -92,3 +92,70 @@ def test_disabled_gate_passes_everything_through() -> None:
     assert decision.should_respond is True
     assert decision.triggered_by_wake_word is False
     assert decision.text == "Hola sin palabra clave"
+
+def test_sleep_phrase_closes_active_window_immediately() -> None:
+    clock = FakeClock()
+    gate = WakeWordGate(clock=clock)
+
+    gate.evaluate("Oye Kaelix")
+    active_before_sleep = gate.is_active
+    assert active_before_sleep is True
+
+    sleep_decision = gate.evaluate("Descansa, Kaelix.")
+    assert sleep_decision.should_respond is True
+    assert sleep_decision.entered_sleep is True
+    assert sleep_decision.needs_ack_only is False
+    assert sleep_decision.text == ""
+    assert gate.is_active is False
+
+    clock.advance(1.0)
+    after = gate.evaluate("¿Sigues escuchando?")
+    assert after.should_respond is False
+
+
+def test_sleep_phrase_is_ignored_when_already_idle() -> None:
+    gate = WakeWordGate(clock=FakeClock())
+
+    decision = gate.evaluate("Hasta luego.")
+
+    assert decision.should_respond is False
+    assert decision.entered_sleep is False
+    assert gate.is_active is False
+
+
+def test_wake_word_followed_by_sleep_phrase_enters_sleep() -> None:
+    gate = WakeWordGate(clock=FakeClock())
+
+    decision = gate.evaluate("Oye Kaelix, modo espera.")
+
+    assert decision.should_respond is True
+    assert decision.triggered_by_wake_word is True
+    assert decision.entered_sleep is True
+    assert gate.is_active is False
+
+
+def test_sleep_phrase_does_not_trigger_inside_longer_question() -> None:
+    gate = WakeWordGate(clock=FakeClock())
+    gate.evaluate("Kaelix")
+
+    decision = gate.evaluate("¿Qué es el modo espera en Linux?")
+
+    assert decision.should_respond is True
+    assert decision.entered_sleep is False
+    assert decision.text == "¿Qué es el modo espera en Linux?"
+
+def test_sleep_phrase_tolerates_stt_connector_and_courtesy_words() -> None:
+    gate = WakeWordGate(clock=FakeClock())
+    gate.evaluate("Oye Kaelix")
+
+    decision = gate.evaluate("¡Descansa a Kaelix!")
+
+    assert decision.should_respond is True
+    assert decision.entered_sleep is True
+    active_after_connector = gate.is_active
+    assert active_after_connector is False
+
+    gate.evaluate("Kaelix")
+    polite = gate.evaluate("Modo espera, por favor.")
+    assert polite.entered_sleep is True
+    assert gate.is_active is False

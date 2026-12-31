@@ -47,7 +47,8 @@ timeout_s = 2.0
 [wake_word]
 enabled = true
 active_window_sec = 15.0
-ack_message = "¿Sí? Te escucho."
+ack_message = "Sí, te escucho."
+sleep_ack_message = "De acuerdo, quedo en modo espera."
 phrases = [
     "oye kaelix",
     "hey kaelix",
@@ -56,6 +57,13 @@ phrases = [
     "caelix",
     "kelix",
     "kalix",
+]
+sleep_phrases = [
+    "descansa",
+    "modo espera",
+    "vete a dormir",
+    "hasta luego",
+    "eso es todo",
 ]
 
 

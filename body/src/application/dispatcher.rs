@@ -2,7 +2,9 @@ use std::time::Instant;
 
 use serde_json::{Map, Value};
 
-use crate::domain::ports::{ActionOutput, AllowedApp, MediaCommand, SystemExecutor};
+use crate::domain::ports::{
+    ActionOutput, AllowedApp, DatetimeField, MediaCommand, StatusMetric, SystemExecutor, WebTarget,
+};
 use crate::domain::protocol::{ActionName, CommandRequest, CommandResponse};
 
 pub struct CommandDispatcher<E: SystemExecutor> {
@@ -47,6 +49,16 @@ impl<E: SystemExecutor> CommandDispatcher<E> {
             ActionName::SystemInfo => {
                 map_result(&req.request_id, self.executor.system_info(), start)
             }
+            ActionName::SystemStatus => match StatusMetric::from_params(&req.params) {
+                Ok(metric) => {
+                    map_result(&req.request_id, self.executor.system_status(metric), start)
+                }
+                Err(reason) => CommandResponse::denied(&req.request_id, reason, elapsed_ms(start)),
+            },
+            ActionName::GetDatetime => match DatetimeField::from_params(&req.params) {
+                Ok(field) => map_result(&req.request_id, self.executor.get_datetime(field), start),
+                Err(reason) => CommandResponse::denied(&req.request_id, reason, elapsed_ms(start)),
+            },
             ActionName::MediaControl => match MediaCommand::from_params(&req.params) {
                 Ok(command) => {
                     map_result(&req.request_id, self.executor.media_control(command), start)
@@ -64,6 +76,10 @@ impl<E: SystemExecutor> CommandDispatcher<E> {
                 };
                 map_result(&req.request_id, self.executor.open_app(app), start)
             }
+            ActionName::OpenUrl => match WebTarget::from_params(&req.params) {
+                Ok(target) => map_result(&req.request_id, self.executor.open_url(target), start),
+                Err(reason) => CommandResponse::denied(&req.request_id, reason, elapsed_ms(start)),
+            },
         }
     }
 }

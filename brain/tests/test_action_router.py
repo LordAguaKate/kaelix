@@ -2,6 +2,7 @@ from kaelix_brain.ipc.protocol import CommandRequest, CommandResponse, CommandSt
 from kaelix_brain.pipeline.action_router import (
     DENIED_VOICE_MESSAGE,
     ERROR_VOICE_MESSAGE,
+    TOOLS_SYSTEM_PROMPT,
     ActionRouter,
 )
 
@@ -141,3 +142,20 @@ def test_reports_invalid_json_via_callback() -> None:
     assert output == ["No pude interpretar la acción solicitada."]
     assert broken_payloads == ['{"action": "media_control", "params":']
     assert client.requests == []
+
+def test_routes_core_actions_and_hides_ping_from_prompt() -> None:
+    assert '"action": "ping"' not in TOOLS_SYSTEM_PROMPT
+
+    client = FakeBodyClient()
+    router = ActionRouter(client)
+
+    out_dt = list(
+        router.process_stream(['{"action": "get_datetime", "params": {"field": "time"}}'])
+    )
+    out_url = list(
+        router.process_stream(['{"action": "open_url", "params": {"query": "kaelix"}}'])
+    )
+
+    assert out_dt == ["Acción get_datetime ejecutada."]
+    assert out_url == ["Acción open_url ejecutada."]
+    assert [req.action for req in client.requests] == ["get_datetime", "open_url"]

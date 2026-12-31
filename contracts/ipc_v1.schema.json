@@ -9,8 +9,11 @@
       "enum": [
         "ping",
         "system_info",
+        "system_status",
+        "get_datetime",
         "media_control",
-        "open_app"
+        "open_app",
+        "open_url"
       ]
     },
     "CommandStatus": {
@@ -30,6 +33,7 @@
         "volume_up",
         "volume_down",
         "set_volume",
+        "get_volume",
         "mute"
       ]
     },

@@ -18,8 +18,13 @@ TOOLS_SYSTEM_PROMPT = (
     "Tienes acceso a acciones del sistema operativo mediante el demonio local. "
     "SOLO cuando el usuario pida explícitamente una de estas acciones, responde "
     "ÚNICAMENTE con un objeto JSON en una sola línea (sin texto extra ni backticks):\n"
-    '- Comprobar demonio: {"action": "ping", "params": {}}\n'
-    '- Info del sistema (SO, CPU): {"action": "system_info", "params": {}}\n'
+    "- Hora o fecha actual (field: time, date, all): "
+    '{"action": "get_datetime", "params": {"field": "time"}}\n'
+    "- Estado del equipo (metric: battery, memory, cpu, all): "
+    '{"action": "system_status", "params": {"metric": "all"}}\n'
+    '- Info de hardware (SO, arquitectura, hilos): {"action": "system_info", "params": {}}\n'
+    "- Consultar volumen actual: "
+    '{"action": "media_control", "params": {"command": "get_volume"}}\n'
     "- Control multimedia (command: play_pause, next, previous, mute): "
     '{"action": "media_control", "params": {"command": "mute"}}\n'
     "- Subir volumen (step opcional de 1 a 50): "
@@ -30,12 +35,17 @@ TOOLS_SYSTEM_PROMPT = (
     '{"action": "media_control", "params": {"command": "set_volume", "level": 50}}\n'
     "- Abrir app (app: terminal, browser, files, editor): "
     '{"action": "open_app", "params": {"app": "terminal"}}\n'
+    "- Abrir sitio web HTTPS: "
+    '{"action": "open_url", "params": {"url": "https://www.youtube.com"}}\n'
+    "- Buscar en internet: "
+    '{"action": "open_url", "params": {"query": "noticias de tecnologia"}}\n'
     "Si el usuario pide una acción que NO está en esta lista (por ejemplo cerrar "
     "aplicaciones o apagar el equipo), responde en texto plano explicando que aún "
     "no puedes hacerlo; nunca inventes comandos JSON.\n"
     "Para cualquier otra conversación normal, responde en español en texto plano "
     "y nunca empieces tu respuesta con '{'."
 )
+
 
 
 class ActionRouter:
