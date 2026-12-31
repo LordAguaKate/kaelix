@@ -57,3 +57,12 @@ phrases = [
     "kelix",
     "kalix",
 ]
+
+
+[body.apps]
+# Opcional: sobreescribe el ejecutable por defecto para cada app permitida.
+# Usa el nombre del binario en PATH o una ruta absoluta (sin argumentos de shell).
+# terminal = "kitty"
+# browser = "firefox"
+# files = "dolphin"
+# editor = "code"
