@@ -36,3 +36,6 @@ Thumbs.db
 .idea/
 *.swp
 *.log
+
+# Archivos de configuración
+config.toml
