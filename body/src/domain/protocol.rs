@@ -8,8 +8,11 @@ pub const PROTOCOL_VERSION: &str = "1.0";
 pub enum ActionName {
     Ping,
     SystemInfo,
+    SystemStatus,
+    GetDatetime,
     MediaControl,
     OpenApp,
+    OpenUrl,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

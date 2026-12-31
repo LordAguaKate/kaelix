@@ -5,7 +5,15 @@ from pydantic import BaseModel, ConfigDict, Field
 
 PROTOCOL_VERSION = "1.0"
 
-ActionName = Literal["ping", "system_info", "media_control", "open_app"]
+ActionName = Literal[
+    "ping",
+    "system_info",
+    "system_status",
+    "get_datetime",
+    "media_control",
+    "open_app",
+    "open_url",
+]
 CommandStatus = Literal["ok", "error", "denied"]
 
 

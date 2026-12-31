@@ -3,7 +3,9 @@ use std::fs;
 use std::path::PathBuf;
 
 use kaelix_body::application::dispatcher::CommandDispatcher;
-use kaelix_body::domain::ports::{ActionOutput, AllowedApp, MediaCommand, SystemExecutor};
+use kaelix_body::domain::ports::{
+    ActionOutput, AllowedApp, DatetimeField, MediaCommand, StatusMetric, SystemExecutor, WebTarget,
+};
 use kaelix_body::domain::protocol::{ActionName, CommandStatus};
 use serde_json::{Map, Value};
 
@@ -19,6 +21,20 @@ impl SystemExecutor for FakeExecutor {
         })
     }
 
+    fn system_status(&self, metric: StatusMetric) -> Result<ActionOutput, String> {
+        Ok(ActionOutput {
+            message: format!("Status OK: {metric:?}"),
+            data: None,
+        })
+    }
+
+    fn get_datetime(&self, field: DatetimeField) -> Result<ActionOutput, String> {
+        Ok(ActionOutput {
+            message: format!("Datetime OK: {field:?}"),
+            data: None,
+        })
+    }
+
     fn media_control(&self, command: MediaCommand) -> Result<ActionOutput, String> {
         Ok(ActionOutput {
             message: format!("Media OK: {command:?}"),
@@ -29,6 +45,13 @@ impl SystemExecutor for FakeExecutor {
     fn open_app(&self, app: AllowedApp) -> Result<ActionOutput, String> {
         Ok(ActionOutput {
             message: format!("App OK: {app:?}"),
+            data: None,
+        })
+    }
+
+    fn open_url(&self, target: WebTarget) -> Result<ActionOutput, String> {
+        Ok(ActionOutput {
+            message: format!("URL OK: {}", target.to_url()),
             data: None,
         })
     }
@@ -82,8 +105,11 @@ fn rust_enums_match_ipc_v1_schema() {
     let rust_actions: HashSet<String> = [
         ActionName::Ping,
         ActionName::SystemInfo,
+        ActionName::SystemStatus,
+        ActionName::GetDatetime,
         ActionName::MediaControl,
         ActionName::OpenApp,
+        ActionName::OpenUrl,
     ]
     .into_iter()
     .map(|a| {
@@ -99,7 +125,7 @@ fn rust_enums_match_ipc_v1_schema() {
 }
 
 #[test]
-fn media_control_supports_custom_step_and_set_volume_bounds() {
+fn media_control_supports_custom_step_set_and_get_volume() {
     let dispatcher = CommandDispatcher::new(FakeExecutor);
 
     let default_up = dispatcher.handle_line(
@@ -120,6 +146,12 @@ fn media_control_supports_custom_step_and_set_volume_bounds() {
     assert_eq!(exact_level.status, CommandStatus::Ok);
     assert_eq!(exact_level.message, "Media OK: SetVolume(50)");
 
+    let get_vol = dispatcher.handle_line(
+        r#"{"protocol_version":"1.0","request_id":"m6","action":"media_control","params":{"command":"get_volume"}}"#,
+    );
+    assert_eq!(get_vol.status, CommandStatus::Ok);
+    assert_eq!(get_vol.message, "Media OK: GetVolume");
+
     let out_of_range = dispatcher.handle_line(
         r#"{"protocol_version":"1.0","request_id":"m4","action":"media_control","params":{"command":"set_volume","level":150}}"#,
     );
@@ -129,4 +161,74 @@ fn media_control_supports_custom_step_and_set_volume_bounds() {
         r#"{"protocol_version":"1.0","request_id":"m5","action":"media_control","params":{"command":"volume_down","step":0}}"#,
     );
     assert_eq!(zero_step.status, CommandStatus::Denied);
+}
+
+#[test]
+fn datetime_and_system_status_validate_parameters() {
+    let dispatcher = CommandDispatcher::new(FakeExecutor);
+
+    let time = dispatcher.handle_line(
+        r#"{"protocol_version":"1.0","request_id":"d1","action":"get_datetime","params":{"field":"time"}}"#,
+    );
+    assert_eq!(time.status, CommandStatus::Ok);
+    assert_eq!(time.message, "Datetime OK: Time");
+
+    let default_dt = dispatcher.handle_line(
+        r#"{"protocol_version":"1.0","request_id":"d2","action":"get_datetime","params":{}}"#,
+    );
+    assert_eq!(default_dt.status, CommandStatus::Ok);
+    assert_eq!(default_dt.message, "Datetime OK: All");
+
+    let bad_field = dispatcher.handle_line(
+        r#"{"protocol_version":"1.0","request_id":"d3","action":"get_datetime","params":{"field":"century"}}"#,
+    );
+    assert_eq!(bad_field.status, CommandStatus::Denied);
+
+    let battery = dispatcher.handle_line(
+        r#"{"protocol_version":"1.0","request_id":"s1","action":"system_status","params":{"metric":"battery"}}"#,
+    );
+    assert_eq!(battery.status, CommandStatus::Ok);
+    assert_eq!(battery.message, "Status OK: Battery");
+
+    let bad_metric = dispatcher.handle_line(
+        r#"{"protocol_version":"1.0","request_id":"s2","action":"system_status","params":{"metric":"gpu"}}"#,
+    );
+    assert_eq!(bad_metric.status, CommandStatus::Denied);
+}
+
+#[test]
+fn open_url_allows_https_and_search_but_blocks_unsafe_schemes() {
+    let dispatcher = CommandDispatcher::new(FakeExecutor);
+
+    let yt = dispatcher.handle_line(
+        r#"{"protocol_version":"1.0","request_id":"u1","action":"open_url","params":{"url":"https://www.youtube.com"}}"#,
+    );
+    assert_eq!(yt.status, CommandStatus::Ok);
+    assert_eq!(yt.message, "URL OK: https://www.youtube.com");
+
+    let search = dispatcher.handle_line(
+        r#"{"protocol_version":"1.0","request_id":"u2","action":"open_url","params":{"query":"clima en México"}}"#,
+    );
+    assert_eq!(search.status, CommandStatus::Ok);
+    assert_eq!(
+        search.message,
+        "URL OK: https://www.google.com/search?q=clima+en+M%C3%A9xico"
+    );
+
+    for (idx, bad_url) in [
+        "file:///etc/passwd",
+        "javascript:alert(1)",
+        "http://insecure.example.com",
+        "https://user@evil.example.com",
+        "https://localhost/admin",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let payload = format!(
+            r#"{{"protocol_version":"1.0","request_id":"bad{idx}","action":"open_url","params":{{"url":"{bad_url}"}}}}"#
+        );
+        let res = dispatcher.handle_line(&payload);
+        assert_eq!(res.status, CommandStatus::Denied, "debe denegar {bad_url}");
+    }
 }

@@ -12,6 +12,14 @@ DEFAULT_WAKE_PHRASES: list[str] = [
     "kalix",
 ]
 
+DEFAULT_SLEEP_PHRASES: list[str] = [
+    "descansa",
+    "modo espera",
+    "vete a dormir",
+    "hasta luego",
+    "eso es todo",
+]
+
 
 class WakeWordConfig(BaseModel):
     """Configuración del filtro de palabra de activación y ventana activa."""
@@ -25,6 +33,10 @@ class WakeWordConfig(BaseModel):
         min_length=1,
         description="Frases y alias fonéticos aceptados al inicio de una orden.",
     )
+    sleep_phrases: list[str] = Field(
+        default_factory=lambda: list(DEFAULT_SLEEP_PHRASES),
+        description="Frases que cierran la ventana activa y regresan al modo espera.",
+    )
     active_window_sec: float = Field(
         default=15.0,
         ge=0.0,
@@ -32,9 +44,14 @@ class WakeWordConfig(BaseModel):
         description="Segundos de conversación continua tras activarse (0 exige repetirla).",
     )
     ack_message: str = Field(
-        default="¿Sí? Te escucho.",
+        default="Sí, te escucho.",
         min_length=1,
         description="Respuesta breve cuando el usuario solo pronuncia la palabra de activación.",
+    )
+    sleep_ack_message: str = Field(
+        default="De acuerdo, quedo en modo espera.",
+        min_length=1,
+        description="Respuesta breve cuando el usuario envía a Kaelix a modo espera.",
     )
 
 
@@ -46,3 +63,4 @@ class WakeDecision:
     text: str
     triggered_by_wake_word: bool
     needs_ack_only: bool
+    entered_sleep: bool = False
