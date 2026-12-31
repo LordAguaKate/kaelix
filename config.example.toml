@@ -1,0 +1,59 @@
+# Plantilla de configuración de Kaelix.
+# Las variables de entorno (KAELIX_TTS_ENGINE, KAELIX_TTS_VOICE, KAELIX_LLM_BASE_URL,
+# KAELIX_IPC_SOCKET, KAELIX_WAKE_WORD_ENABLED) tienen prioridad sobre este archivo.
+
+[audio]
+# Deja output_device comentado para usar la salida predeterminada del sistema.
+# output_device = "default"
+pre_roll_ms = 120.0
+post_roll_ms = 40.0
+
+[stt]
+model_size = "small"
+language = "es"
+device = "cpu"
+compute_type = "int8"
+beam_size = 1
+cpu_threads = 6
+initial_prompt = "Oye Kaelix, sube el volumen, baja el volumen, pon el volumen al 50 por ciento, abre la terminal, qué hora es."
+
+[llm]
+base_url = "http://127.0.0.1:8080"
+model = "local"
+temperature = 0.4
+max_tokens = 160
+timeout_s = 30.0
+
+[tts]
+# Opciones válidas: "kokoro" | "piper"
+engine = "kokoro"
+
+[tts.kokoro]
+# Voces en español incluidas en voices-v1.0.bin: ef_dora, em_alex, em_santa
+voice = "ef_dora"
+speed = 1.0
+lang = "es"
+
+[tts.piper]
+length_scale = 1.0
+noise_scale = 0.667
+noise_w_scale = 0.8
+
+[ipc]
+# Deja socket_path comentado para usar $XDG_RUNTIME_DIR/kaelix.sock (o /tmp/kaelix.sock).
+# socket_path = "/run/user/1000/kaelix.sock"
+timeout_s = 2.0
+
+[wake_word]
+enabled = true
+active_window_sec = 15.0
+ack_message = "¿Sí? Te escucho."
+phrases = [
+    "oye kaelix",
+    "hey kaelix",
+    "hola kaelix",
+    "kaelix",
+    "caelix",
+    "kelix",
+    "kalix",
+]
