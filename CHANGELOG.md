@@ -4,6 +4,8 @@ Todos los cambios relevantes de **Kaelix** se documentan en este archivo siguien
 
 ## [Unreleased]
 
+## [0.3.0] - 2027-01-01
+
 ### Added
 - Soporte de paso configurable (`step` de `1` a `50`) en `volume_up`/`volume_down` y nuevo comando `set_volume` (`0` a `100`) con tope seguro (`-l 1.0`) en `kaelix-body`, `contracts/ipc_v1.schema.json` y el prompt de `ActionRouter`.
 - Adaptador TTS neuronal `KokoroTtsAdapter` (24 kHz en CPU con voz por defecto `ef_dora`), fábrica `build_tts_adapter` con selección por variables de entorno (`KAELIX_TTS_ENGINE`, `KAELIX_TTS_VOICE`) y respaldo automático a Piper.
@@ -13,7 +15,7 @@ Todos los cambios relevantes de **Kaelix** se documentan en este archivo siguien
 - Carga compartida de `config.toml` en `kaelix-body` (secciones `[ipc]` y `[body.apps]` en `config.example.toml`, prioridad para `KAELIX_CONFIG`/`KAELIX_IPC_SOCKET` y sobreescritura configurable de binarios en `OsSystemExecutor`).
 - Nuevas acciones seguras en el contrato IPC v1, `kaelix-body` y `ActionRouter`: `get_datetime` (`time`/`date`/`all`), `system_status` (batería, RAM y CPU), `media_control` (`get_volume`) y `open_url` (validación estricta `https://` y búsqueda web).
 - Palabras de reposo configurables (`sleep_phrases`) en `WakeWordGate` para cerrar la ventana activa de inmediato sin invocar al LLM.
-
+- Lanzador unificado `scripts/run_kaelix.py` para iniciar y detener en un solo comando `llama-server`, `kaelix-body` y `kaelix-brain`, y actualización integral de `README.md` para `v0.3.0`.
 
 ### Fixed
 - Traducción de respuestas `denied` y `error` de IPC a mensajes naturales en español para TTS en `ActionRouter`, conservando el diagnóstico técnico en consola.
@@ -41,6 +43,7 @@ Todos los cambios relevantes de **Kaelix** se documentan en este archivo siguien
 - Puerto LLM en streaming (`LlmPort`), adaptador compatible con `llama-server` (`OpenAICompatibleLlmAdapter`) y gestor conversacional con historial corto (`VoiceAssistant`) con pruebas unitarias.
 - Puerto de síntesis y reproducción de voz (`TtsPort`, `AudioOutputPort`), adaptador local en CPU con `piper-tts` (`PiperTtsAdapter`), divisor de frases en streaming (`iter_sentences`), orquestador (`VoiceSpeaker`) y punto de entrada ejecutable (`python -m kaelix_brain`).
 
-[Unreleased]: https://github.com/LordAguaKate/kaelix/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/LordAguaKate/kaelix/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/LordAguaKate/kaelix/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/LordAguaKate/kaelix/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/LordAguaKate/kaelix/releases/tag/v0.1.0
